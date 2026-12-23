@@ -64,6 +64,7 @@ test('a guest books an event type of the owner, and the owner sees the booking',
     await expect(booking).toContainText(slot.timeRange)
     await expect(booking).toContainText('Запись к врачу')
     await expect(booking).toContainText('Анна Иванова')
+    await expect(booking).toContainText('Обсудить проект')
   })
 })
 
