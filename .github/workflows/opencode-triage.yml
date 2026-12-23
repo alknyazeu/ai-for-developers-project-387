@@ -46,8 +46,9 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
-          # Nobody can answer the agent's questions on a runner.
-          OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
+          # Nobody can answer the agent's questions on a runner. Web search asks one before its first use,
+          # and the whole run then fails even if the work is done.
+          OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"},{"action":"websearch","resource":"*","effect":"deny"}]}'
         # The triage skill is hidden from the model's skill list (disable-model-invocation), but loads by id.
         run: |
           opencode run --standalone --auto --archived --model openrouter/deepseek/deepseek-v4.1-flash "

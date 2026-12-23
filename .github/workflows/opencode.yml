@@ -110,8 +110,9 @@ jobs:
           COMMENT_BODY: ${{ github.event.comment.body }}
           # The full check on every push would take minutes; the agent runs it once, and CI repeats it.
           HK_SKIP_HOOK: pre-push
-          # Nobody can answer the agent's questions on a runner.
-          OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
+          # Nobody can answer the agent's questions on a runner. Web search asks one before its first use,
+          # and the whole run then fails even if the work is done.
+          OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"},{"action":"websearch","resource":"*","effect":"deny"}]}'
         # 45 minutes: implement-spec for two tickets is about 15 minutes for each (contract, backend, frontend, tests)
         # plus 15 for the full check, the code review and its fixes. An estimate: the longest run so far, to-spec,
         # took 3 minutes. It is a limit, short answers do not become longer.
