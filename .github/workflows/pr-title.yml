@@ -1,0 +1,35 @@
+name: pr-title
+
+# The title becomes the commit in main and a line of the changelog. Must not be a required check:
+# on the release PR it waits for a manual approval.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  conventional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5
+        env:
+          MISE_NO_HOOKS: '1' # the check needs only hk, not npm packages and a browser
+        with:
+          install_args: hk
+
+      - name: Conventional PR title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+          # hk accepts what git itself generates, but such a line would not get into the changelog.
+          if grep -qE '^(Revert|Merge|fixup!|squash!|amend!) ' "$RUNNER_TEMP/title"; then
+            echo '::error::Use a Conventional Commit title, for example "revert: ..."'
+            exit 1
+          fi
+          hk util check-conventional-commit "$RUNNER_TEMP/title"

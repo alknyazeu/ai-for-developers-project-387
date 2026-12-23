@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - '**'
+  # Started by release-please.yml on the branch of the release PR.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@v5
+
+      - name: Conventional commits
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            BEFORE="$(git rev-parse "$AFTER~1")"
+          fi
+          msg="$RUNNER_TEMP/commit-msg"
+          for sha in $(git rev-list --no-merges "$BEFORE..$AFTER"); do
+            git log -1 --format=%B "$sha" > "$msg"
+            hk util check-conventional-commit "$msg" || { echo "::error::$sha is not a Conventional Commit"; exit 1; }
+          done
+
+      - name: Checks
+        run: mise run check
+
+      - name: Playwright report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          if-no-files-found: ignore
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5
+        with:
+          install: false # the image is built without mise tools
+
+      - name: Docker image
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: 'false'
+        run: mise run docker:check
