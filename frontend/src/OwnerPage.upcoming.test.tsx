@@ -24,8 +24,8 @@ const anna: UpcomingBooking = {
   guestEmail: 'anna@example.com',
   guestTopic: 'Обсудить проект',
 }
+// A booking without a topic is declared in full: spreading anna would inherit her guestTopic.
 const boris: UpcomingBooking = {
-  ...anna,
   eventType: call,
   startsAt: '2026-12-24T23:00:00+03:00',
   endsAt: '2026-12-24T23:45:00+03:00',
@@ -33,7 +33,7 @@ const boris: UpcomingBooking = {
   guestEmail: 'boris@example.com',
 }
 const vera: UpcomingBooking = {
-  ...anna,
+  eventType: doctorVisit,
   startsAt: '2027-01-04T09:00:00+03:00',
   endsAt: '2027-01-04T09:30:00+03:00',
   guestName: 'Вера',
@@ -80,7 +80,10 @@ describe('Owner page: upcoming bookings', () => {
 
     const [first, second] = await upcoming().findAllByRole('listitem')
     expect(first).toHaveTextContent('Первая строка Вторая строка')
+    expect(second).toHaveTextContent('Борис')
+    expect(second).toHaveTextContent('boris@example.com')
     expect(second).not.toHaveTextContent('Вторая строка')
+    expect(second).not.toHaveTextContent('Обсудить проект')
   })
 
   it('stands above the catalog', async () => {
