@@ -135,6 +135,10 @@ docker run --rm -p 8080:8080 calendar   # http://localhost:8080
 
 `opencode.json` запрещает файловым инструментам агента выходить за пределы репозитория. Скиллы агент берёт из `.agents/skills`.
 
+**Проверка.** В issue [#5](https://github.com/alknyazeu/ai-for-developers-project-387/issues/5) агент по команде `/oc` сам прочитал `AGENTS.md` и `docs/agents/` и назвал трекер задач (GitHub Issues репозитория через `gh`), доступные скиллы (`.agents/skills`) и команду проверок (`mise run check`). Эти ответы он взял из файлов репозитория, а не из текста задачи.
+
+**Прогоны.** Вызовы агента видны на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/opencode.yml), воркфлоу `opencode`: каждый запуск назван по issue или PR, из которого пришла команда, а внутри задания `opencode` лежат шаги агента, его инструменты и журнал ответа.
+
 ### Релизы
 
 После изменений в `main` [release-please](https://github.com/googleapis/release-please) сам создаёт или обновляет PR с новой версией и `CHANGELOG.md`. Чтобы выпустить версию, слейте этот PR: появятся тег и GitHub Release. Версия одна на весь проект. До `1.0.0` новые функции и ломающие изменения поднимают второе число, исправления — третье. Чтобы выпустить `1.0.0`, слейте PR, у которого описание squash-коммита состоит из одной строки `Release-As: 1.0.0`: среди других строк она может не сработать.
