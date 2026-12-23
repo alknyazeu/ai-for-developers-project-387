@@ -77,6 +77,17 @@ jobs:
           test -s "$RUNNER_TEMP/opencode-review.md"
           printf '\n\n---\nПроверен коммит %s\n' "$HEAD_SHA" >> "$RUNNER_TEMP/opencode-review.md"
 
+      # The output of the agent goes to a file, so without this step the log would not show why it failed.
+      - name: Show what the agent did
+        if: failure()
+        run: |
+          jq -c '
+            if .type == "tool_use" then {tool: .part.tool, status: .part.state.status, input: .part.state.input}
+            elif .type == "text" then {text: .part.text[:300]}
+            elif .type == "step_finish" then {finish: .part.reason, tokens: .part.tokens}
+            elif .type == "error" then {error: .error}
+            else empty end' "$RUNNER_TEMP/opencode-review.jsonl" | cut -c1-600
+
       - name: Publish review
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
