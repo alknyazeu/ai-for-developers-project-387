@@ -72,6 +72,10 @@ model GuestDetails {
   // В Java `\s` не включает неразрывный пробел, поэтому он назван отдельно.
   @pattern("^[^\\s\\u00a0@]+@[^\\s\\u00a0@]+\\.[^\\s\\u00a0@]+$")
   guestEmail: string;
+
+  /** Необязательно: «о чём звонок». Пустая или из пробелов равносильна отсутствию. */
+  @maxLength(500)
+  guestTopic?: string;
 }
 
 model CreateBooking {

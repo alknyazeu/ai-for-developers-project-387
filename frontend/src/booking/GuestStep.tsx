@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Anchor, Button, Stack, Text, Textarea, TextInput, Title } from '@mantine/core'
 import { type SubmitEvent, useState } from 'react'
 import { type Booking, bookingsCreate, type GuestDetails } from '../api/generated'
 import { type FieldErrors, useFields } from '../forms/useFields'
@@ -22,7 +22,7 @@ const LOST_ANSWER =
   'Не удалось получить ответ. Нажмите „Записаться“ ещё раз: второй записи не появится'
 
 /** Simple checks that need no request. The server repeats them with the same texts. */
-function checkGuest({ guestName, guestEmail }: GuestDetails) {
+function checkGuest({ guestName, guestEmail, guestTopic }: GuestDetails) {
   const errors: FieldErrors<GuestDetails> = {}
   const name = guestName.trim()
   if (name.length === 0 || name.length > 100) {
@@ -31,6 +31,9 @@ function checkGuest({ guestName, guestEmail }: GuestDetails) {
   const email = guestEmail.trim()
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     errors.guestEmail = 'Введите email вида name@example.com, не больше 254 символов'
+  }
+  if ((guestTopic ?? '').trim().length > 500) {
+    errors.guestTopic = 'Не больше 500 символов'
   }
   return errors
 }
@@ -120,6 +123,14 @@ export default function GuestStep({
             value={form.fields.guestEmail}
             error={form.errors.guestEmail}
             onChange={(event) => edit({ guestEmail: event.currentTarget.value })}
+          />
+          <Textarea
+            label="Тема"
+            autosize
+            minRows={2}
+            value={form.fields.guestTopic ?? ''}
+            error={form.errors.guestTopic}
+            onChange={(event) => edit({ guestTopic: event.currentTarget.value })}
           />
           {failure && (
             <Alert role="alert" color="red">

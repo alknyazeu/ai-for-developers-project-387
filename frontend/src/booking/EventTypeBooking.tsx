@@ -6,7 +6,7 @@ import GuestStep from './GuestStep'
 import { localDate } from './ownerTime'
 import SlotStep from './SlotStep'
 
-const NO_GUEST: GuestDetails = { guestName: '', guestEmail: '' }
+const NO_GUEST: GuestDetails = { guestName: '', guestEmail: '', guestTopic: '' }
 
 /**
  * Leads from the slots of one event type through the details of the guest to the confirmation.

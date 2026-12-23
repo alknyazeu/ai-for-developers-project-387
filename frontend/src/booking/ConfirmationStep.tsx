@@ -12,6 +12,7 @@ export default function ConfirmationStep({ booking }: { booking: Booking }) {
       <Stack gap={4} style={{ overflowWrap: 'anywhere' }}>
         <Text>{booking.guestName}</Text>
         <Text>{booking.guestEmail}</Text>
+        {booking.guestTopic && <Text style={{ whiteSpace: 'pre-wrap' }}>{booking.guestTopic}</Text>}
       </Stack>
       <Alert role="note" w="100%">
         Письма не будет: сохраните дату и время
