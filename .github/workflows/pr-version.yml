@@ -1,0 +1,66 @@
+name: pr-version
+
+# Browser scenarios against the exact last commit of a pull request, with evidence in an artifact.
+# Not a job of ci.yml: that runs on push, and with pull_request its other jobs would have to be skipped,
+# while GitHub takes a skipped required check for a successful one.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-version-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # By default a pull request is checked out merged with main, which is a different version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Record the version
+        run: |
+          mkdir evidence
+          git rev-parse HEAD | tee evidence/sha.txt
+          test "$(cat evidence/sha.txt)" = "$HEAD_SHA"
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+
+      - name: Build the jar
+        run: mise run build
+
+      - name: Browser scenarios
+        id: scenarios
+        working-directory: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ../evidence/results.json
+          PLAYWRIGHT_HTML_OPEN: never
+        run: mise exec -- npx playwright test --trace on --reporter=list,html,json
+
+      - name: Record the result
+        if: ${{ !cancelled() }}
+        env:
+          OUTCOME: ${{ steps.scenarios.outcome }}
+        run: |
+          {
+            echo "scenarios: $OUTCOME"
+            echo "commit: $(cat evidence/sha.txt)"
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          } | tee evidence/result.txt >> "$GITHUB_STEP_SUMMARY"
+          if [ -d e2e/playwright-report ]; then cp -R e2e/playwright-report evidence/report; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: browser-${{ github.event.pull_request.head.sha }}
+          path: evidence
+          if-no-files-found: error
+          overwrite: true # a re-run replaces the evidence of the same commit

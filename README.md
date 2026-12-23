@@ -117,6 +117,8 @@ docker run --rm -p 8080:8080 calendar   # http://localhost:8080
 |---|---|---|---|---|
 | [`opencode.yml`](.github/workflows/opencode.yml) | новый комментарий в issue или PR, в том числе к строке кода | `deepseek/deepseek-v4.1-flash` через [OpenRouter](https://openrouter.ai/deepseek/deepseek-v4.1-flash) | выполняет задачу из комментария: отвечает, правит ветку PR или открывает новый PR | комментарий агента в том же issue или PR, ход работы — на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/opencode.yml) |
 | [`opencode-triage.yml`](.github/workflows/opencode-triage.yml) | новое issue | та же | предварительно разбирает issue: предлагает категорию и следующий шаг, задаёт вопросы; код не меняет | комментарий агента и метка `needs-info` или `needs-triage` в этом issue, ход работы — на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/opencode-triage.yml) |
+| [`opencode-review.yml`](.github/workflows/opencode-review.yml) | PR владельца открыт, обновлён или вышел из черновика | та же | сверяет PR с issue, спецификацией и [REVIEW.md](REVIEW.md); код не меняет | комментарий с ревью в PR, ход работы — на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/opencode-review.yml) |
+| [`pr-version.yml`](.github/workflows/pr-version.yml) | PR открыт или обновлён | без модели | прогоняет браузерные сценарии на последнем коммите PR | артефакт `browser-<SHA>` внизу страницы запуска на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/pr-version.yml) |
 
 **Как вызвать.** Напишите комментарий с командой `/oc` или `/opencode` и задачей после неё. Команда должна стоять в начале комментария или после пробела:
 
@@ -133,6 +135,39 @@ docker run --rm -p 8080:8080 calendar   # http://localhost:8080
 
 - тикеты, созданные агентом в GitHub, автотриаж не запускают: события от `GITHUB_TOKEN` не порождают новых запусков;
 - остальные отсекает метка `ready-for-agent` или `ready-for-human`. Она должна стоять уже при создании: `gh issue create --label ready-for-agent`. Если добавить её позже, разбор успеет начаться.
+
+**Авторевью.** Агент проверяет каждый PR владельца, кроме черновиков, в том числе PR, которые открыл сам. Новый push отменяет незаконченное ревью и запускает новое. Ревью — это совет: решение о слиянии принимает человек.
+
+**Предел вызовов.** На один PR даётся 3 вызова `/oc`. Попытку расходует каждый запуск, даже отменённый, прерванный по времени или повторённый через Re-run. Предел проверяется до обращения к модели. На issue и авторевью он не действует.
+
+Если агент не выполнил задачу, в issue или PR появляется комментарий «нужен человек» с причиной, коммитом и ссылкой на логи:
+
+| Причина | Что случилось | Что делать |
+|---|---|---|
+| `limit_exhausted` | 3 вызова на этот PR израсходованы, модель не вызывалась | доделать самому или закрыть PR и начать новый с более точной задачей |
+| `timeout` | агент не уложился в 45 минут | посмотреть, что попало в ветку, и разбить задачу |
+| `agent_failed` | агент или модель завершились с ошибкой | прочитать лог шага `Run OpenCode`; частые причины — ключ или баланс OpenRouter |
+| `infra` | запуск прервался до ответа агента: сбой подготовки или раннера либо отмена | прочитать лог и повторить вызов |
+
+**Проверка точной версии.** `pr-version.yml` собирает jar из последнего коммита PR, а не из его слияния с `main`, и прогоняет на нём браузерные сценарии. В артефакте лежат:
+
+- `sha.txt` — коммит, который проверялся;
+- `result.txt` — результат, коммит и ссылка на запуск;
+- `results.json` — подробный результат каждого сценария;
+- `report/` — отчёт Playwright с трассировкой: снимки экрана и запросы на каждом шаге.
+
+Проверка относится к PR, только если `sha.txt` совпадает с его последним коммитом. Подставьте номер PR и сравните:
+
+```bash
+PR=12
+sha=$(gh pr view $PR --json headRefOid --jq .headRefOid)
+run=$(gh run list --workflow pr-version.yml --commit $sha --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run download $run --name browser-$sha --dir /tmp/browser-$sha
+echo $sha; cat /tmp/browser-$sha/sha.txt /tmp/browser-$sha/result.txt
+(cd e2e && mise exec -- npx playwright show-report /tmp/browser-$sha/report)
+```
+
+Если артефакта с этим SHA нет, последняя версия ещё не проверена.
 
 **Токены.** Агент работает с двумя токенами GitHub:
 
