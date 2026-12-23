@@ -172,7 +172,9 @@ describe('Booking page: guest details and confirmation', () => {
     // No handler for bookings: a request would end up as a lost answer.
     const { user } = renderInTab('/booking/doctor-visit')
     await chooseSlot(user)
-    await introduce(user, 'я'.repeat(501))
+    await introduce(user)
+    await user.click(topicField())
+    await user.paste('я'.repeat(501))
 
     await user.click(submitButton())
 
