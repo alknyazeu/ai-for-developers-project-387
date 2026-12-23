@@ -28,9 +28,14 @@ test('a guest books an event type of the owner, and the owner sees the booking',
     await page.getByRole('link', { name: 'Записаться' }).click()
     await page.getByRole('link', { name: /Запись к врачу/ }).click()
     await chooseSlot(page, slot)
-    await introduce(page, { name: 'Анна Иванова', email: 'anna@example.com' })
+    await introduce(page, {
+      name: 'Анна Иванова',
+      email: 'anna@example.com',
+      topic: 'Обсудить проект',
+    })
     await submit(page)
     await expect(confirmed).toBeVisible()
+    await expect(page.getByText('Обсудить проект')).toBeVisible()
   })
 
   await test.step('the confirmation survives a reload', async () => {
@@ -38,6 +43,7 @@ test('a guest books an event type of the owner, and the owner sees the booking',
     await expect(confirmed).toBeVisible()
     await expect(page.getByText(`${slot.day}, ${slot.timeRange}`)).toBeVisible()
     await expect(page.getByText('anna@example.com')).toBeVisible()
+    await expect(page.getByText('Обсудить проект')).toBeVisible()
   })
 
   await test.step('the time is taken for the other event type too', async () => {

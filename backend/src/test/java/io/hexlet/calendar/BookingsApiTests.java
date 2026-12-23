@@ -290,7 +290,8 @@ class BookingsApiTests extends ApiTest {
   @CsvSource({
     "eventTypeId, Неверный id типа встречи",
     "guestName, 'Введите имя: одна строка, не больше 100 символов'",
-    "guestEmail, 'Введите email вида name@example.com, не больше 254 символов'"
+    "guestEmail, 'Введите email вида name@example.com, не больше 254 символов'",
+    "guestTopic, 'Тема должна быть текстом'"
   })
   void textThatIsNotAStringIsReportedAtTheField(String field, String message) throws Exception {
     for (Object value : List.of(5, 1.5, true)) {
@@ -319,6 +320,77 @@ class BookingsApiTests extends ApiTest {
         .containsOnlyKeys("guestName");
 
     assertCreated(post(PATH, booking(Map.of("guestName", "я".repeat(100), "guestEmail", email))));
+  }
+
+  @Test
+  void topicIsTrimmedStoredAndShownInUpcoming() throws Exception {
+    var created = post(PATH, booking(Map.of("guestTopic", "  Обсудить проект\nи сроки  ")));
+
+    assertCreated(created);
+    assertThat(json(created).path("guestTopic").asString()).isEqualTo("Обсудить проект\nи сроки");
+    assertThat(json(get(UPCOMING)).path("bookings").path(0).path("guestTopic").asString())
+        .isEqualTo("Обсудить проект\nи сроки");
+  }
+
+  @Test
+  void blankTopicIsNotStored() throws Exception {
+    var blanks = List.of("", "   ", "\n", " \n ");
+    var starts = List.of("10:00", "10:30", "11:00", "11:30");
+    for (int index = 0; index < blanks.size(); index++) {
+      var response =
+          post(
+              PATH,
+              booking(
+                  Map.of(
+                      "startsAt", at(starts.get(index)),
+                      "guestTopic", blanks.get(index),
+                      "guestEmail", "guest-" + index + "@example.com")));
+
+      assertCreated(response);
+      assertThat(response.body()).doesNotContain("guestTopic");
+    }
+  }
+
+  @Test
+  void topicOfTheMaximumLengthWithLineBreaksIsAccepted() throws Exception {
+    var topic = "я".repeat(250) + "\n" + "б".repeat(249);
+    assertThat(topic).hasSize(500);
+
+    var response = post(PATH, booking(Map.of("guestTopic", topic)));
+
+    assertCreated(response);
+    assertThat(json(response).path("guestTopic").asString()).isEqualTo(topic);
+  }
+
+  @Test
+  void topicOverTheLimitIsAFieldError() throws Exception {
+    assertThat(fieldErrors(post(PATH, booking(Map.of("guestTopic", "я".repeat(501))))))
+        .isEqualTo(Map.of("guestTopic", "Не больше 500 символов"));
+  }
+
+  @Test
+  void theSameRequestWithAnotherTopicIsAConflict() throws Exception {
+    assertCreated(post(PATH, booking(Map.of("guestTopic", "Первая тема"))));
+
+    // The same request with the topic written differently is still an exact repeat.
+    var repeated = post(PATH, booking(Map.of("guestTopic", "  Первая тема  ")));
+    assertThat(repeated.statusCode()).isEqualTo(200);
+
+    assertConflict(
+        post(PATH, booking(Map.of("guestTopic", "Другая тема"))),
+        "slot-taken",
+        "Это время только что заняли. Выберите другое");
+  }
+
+  @Test
+  void repeatWithoutATopicReturnsTheSameBooking() throws Exception {
+    var request = booking(Map.of());
+    var created = post(PATH, request);
+    assertCreated(created);
+
+    var repeated = post(PATH, request);
+    assertThat(repeated.statusCode()).isEqualTo(200);
+    assertThat(json(repeated)).isEqualTo(json(created));
   }
 
   @Test

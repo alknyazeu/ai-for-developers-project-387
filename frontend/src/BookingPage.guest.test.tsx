@@ -10,7 +10,14 @@ import {
   bookingSucceeds,
 } from './test/bookings'
 import { catalogReplies, doctorVisit, slotsReply } from './test/eventTypes'
-import { chooseSlot, emailField, introduce, nameField, submitButton } from './test/guestForm'
+import {
+  chooseSlot,
+  emailField,
+  introduce,
+  nameField,
+  submitButton,
+  topicField,
+} from './test/guestForm'
 import { heldAnswer } from './test/heldAnswer'
 import { renderInTab } from './test/render'
 import { server } from './test/server'
@@ -50,7 +57,7 @@ describe('Booking page: guest details and confirmation', () => {
     )
     const { user, reload } = renderInTab('/booking/doctor-visit')
     await chooseSlot(user)
-    await introduce(user)
+    await introduce(user, 'Обсудить проект')
 
     await user.click(submitButton())
 
@@ -61,6 +68,7 @@ describe('Booking page: guest details and confirmation', () => {
       expect(screen.getByText('Запись к врачу, 30 минут')).toBeVisible()
       expect(screen.getByText('Анна Иванова')).toBeVisible()
       expect(screen.getByText('anna@example.com')).toBeVisible()
+      expect(screen.getByText('Обсудить проект')).toBeVisible()
       expect(screen.getByText('Письма не будет: сохраните дату и время')).toBeVisible()
     }
     await expectConfirmation()
@@ -69,6 +77,7 @@ describe('Booking page: guest details and confirmation', () => {
       startsAt: '2026-12-24T10:00:00+03:00',
       guestName: 'Анна Иванова',
       guestEmail: 'anna@example.com',
+      guestTopic: 'Обсудить проект',
     })
 
     reload()
@@ -157,6 +166,63 @@ describe('Booking page: guest details and confirmation', () => {
 
     await waitFor(() => expect(emailField()).toHaveAccessibleDescription('Ошибка сервера в email'))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('checks the length of the topic before sending', async () => {
+    // No handler for bookings: a request would end up as a lost answer.
+    const { user } = renderInTab('/booking/doctor-visit')
+    await chooseSlot(user)
+    await introduce(user, 'я'.repeat(501))
+
+    await user.click(submitButton())
+
+    expect(topicField()).toHaveAccessibleDescription('Не больше 500 символов')
+    expect(topicField()).toBeInvalid()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows a server error about the topic at the topic field', async () => {
+    server.use(bookingFindsInvalid([{ field: 'guestTopic', message: 'Ошибка сервера в теме' }]))
+    const { user } = renderInTab('/booking/doctor-visit')
+    await chooseSlot(user)
+    await introduce(user, 'Тема')
+
+    await user.click(submitButton())
+
+    await waitFor(() => expect(topicField()).toHaveAccessibleDescription('Ошибка сервера в теме'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the topic for another time and forgets it after the booking', async () => {
+    server.use(bookingSucceeds(doctorVisit, '2026-12-24T10:30:00+03:00'))
+    const { user } = renderInTab('/booking/doctor-visit')
+    await chooseSlot(user)
+    await introduce(user, 'Обсудить проект')
+
+    await user.click(screen.getByRole('button', { name: 'Другое время' }))
+    await user.click(await screen.findByRole('button', { name: '10:30' }))
+    expect(topicField()).toHaveValue('Обсудить проект')
+
+    await user.click(submitButton())
+    await screen.findByRole('heading', { name: 'Вы записаны' })
+
+    await user.click(screen.getByRole('link', { name: 'Записаться ещё раз' }))
+    await user.click(await screen.findByRole('link', { name: /Запись к врачу/ }))
+    await chooseSlot(user)
+    expect(topicField()).toHaveValue('')
+  })
+
+  it('books without a topic as before', async () => {
+    server.use(bookingSucceeds(doctorVisit, '2026-12-24T10:30:00+03:00'))
+    const { user } = renderInTab('/booking/doctor-visit')
+    await chooseSlot(user)
+    await introduce(user)
+
+    await user.click(submitButton())
+
+    expect(await screen.findByRole('heading', { name: 'Вы записаны' })).toBeVisible()
+    expect(screen.getByText('Анна Иванова')).toBeVisible()
+    expect(screen.queryByText('Обсудить проект')).not.toBeInTheDocument()
   })
 
   it.each([

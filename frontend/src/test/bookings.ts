@@ -17,7 +17,8 @@ export const BOOKINGS_PATH = '/api/bookings'
 /** Creates the booking that the guest asks for; `endsAt` is what the server would compute. */
 export const bookingSucceeds = (eventType: EventType, endsAt: string, status: 200 | 201 = 201) =>
   http.post(BOOKINGS_PATH, async ({ request }) => {
-    const { startsAt, guestName, guestEmail } = (await request.json()) as CreateBooking
+    const { startsAt, guestName, guestEmail, guestTopic } = (await request.json()) as CreateBooking
+    const topic = guestTopic?.trim()
     return HttpResponse.json(
       {
         eventType,
@@ -26,6 +27,7 @@ export const bookingSucceeds = (eventType: EventType, endsAt: string, status: 20
         timeZone: 'Europe/Minsk',
         guestName: guestName.trim(),
         guestEmail: guestEmail.trim(),
+        ...(topic ? { guestTopic: topic } : {}),
       } satisfies Booking,
       { status },
     )
