@@ -3,5 +3,9 @@ node_modules/
 .idea/
 .vscode/
 
+# Local settings and keys
+.env
+*.local*
+
 # Generated from the API contract (api/main.tsp); never edit by hand
 api/generated/
