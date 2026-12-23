@@ -69,7 +69,7 @@ function Day({ date, bookings }: { date: string; bookings: UpcomingBooking[] }) 
 }
 
 function BookingCard({ booking }: { booking: UpcomingBooking }) {
-  const { eventType, startsAt, endsAt, guestName, guestEmail } = booking
+  const { eventType, startsAt, endsAt, guestName, guestEmail, guestTopic } = booking
   return (
     <Card withBorder>
       <Group align="flex-start" wrap="nowrap">
@@ -80,6 +80,11 @@ function BookingCard({ booking }: { booking: UpcomingBooking }) {
           <Text>{eventType.name}</Text>
           <Text size="sm">{guestName}</Text>
           <Text size="sm">{guestEmail}</Text>
+          {guestTopic && (
+            <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+              {guestTopic}
+            </Text>
+          )}
         </Stack>
       </Group>
     </Card>
