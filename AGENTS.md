@@ -39,7 +39,7 @@
 - Клиент генерируется в `api/`, а не во `frontend/`: генератору нужен TypeScript 6, а фронтенд на TypeScript 7
 - Бекенд компилируется с Error Prone + NullAway и `-Werror`: предупреждения ломают сборку
 - Коммиты по [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `ci:`, `build:`. Проверяется хуком `commit-msg` (hk) и в CI
-- Коммит реализации ссылается на тикет, который он закрывает: номер в заголовке, например `feat: запись на свободный слот (#25)`
+- Коммит реализации ссылается на тикет, который он закрывает: номер в заголовке, например `feat: запись на свободный слот (#N)`. Тикеты первого проекта указываются полной ссылкой, например https://github.com/alknyazeu/ai-for-developers-project-386/issues/25: номера `#N` здесь относятся к этому репозиторию
 - Заголовок PR тоже в формате Conventional Commits и с номером тикета: PR сливаются через squash, заголовок становится коммитом и строкой changelog
 - Версию, `CHANGELOG.md` и `.release-please-manifest.json` ведёт release-please, вручную их не менять. Релизный PR сливает только человек
 - Не менять `.github/workflows/hexlet-check.yml`: его генерирует Хекслет
@@ -48,7 +48,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues (`alknyazeu/ai-for-developers-project-386`) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues (`alknyazeu/ai-for-developers-project-387`) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

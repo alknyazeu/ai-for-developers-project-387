@@ -1,12 +1,22 @@
-# Календарь звонков
+# Календарь звонков (продолжение)
 
 
-[![hexlet-check](https://github.com/alknyazeu/ai-for-developers-project-386/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/alknyazeu/ai-for-developers-project-386/actions)
+[![hexlet-check](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/alknyazeu/ai-for-developers-project-387/actions)
 
 Упрощённый сервис бронирования времени по мотивам [Cal.com](https://cal.com/). Владелец публикует типы встреч, гость выбирает свободный слот и записывается на звонок.
 
+**Сервис работает здесь: https://hexlet-calendar-qx09.onrender.com**. После простоя он засыпает, и первый ответ приходит примерно через минуту, см. [Деплой](#деплой).
+
 Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
 Как это должно работать: https://files.hexlet.app/a/2ipc5m
+
+## Происхождение
+
+Проект начат с версии [`v0.1.1`](https://github.com/alknyazeu/ai-for-developers-project-386/tree/v0.1.1) первого проекта. Файлы перенесены одним снимком, история осталась там:
+
+- [репозиторий первого проекта](https://github.com/alknyazeu/ai-for-developers-project-386) с историей коммитов, тикетами и [журналом изменений](https://github.com/alknyazeu/ai-for-developers-project-386/blob/v0.1.1/CHANGELOG.md);
+- [спецификация](https://github.com/alknyazeu/ai-for-developers-project-386/issues/20), по которой сделан сервис;
+- [архитектурные решения (ADR)](docs/adr/) перенесены сюда и дальше ведутся здесь.
 
 ## Роли
 
@@ -59,8 +69,8 @@
 Нужен только [mise](https://mise.jdx.dev/getting-started.html): он ставит Java, Node и остальные инструменты нужных версий (`mise.toml`, `mise.lock`), npm-зависимости и git-хуки.
 
 ```bash
-git clone https://github.com/alknyazeu/ai-for-developers-project-386.git
-cd ai-for-developers-project-386
+git clone https://github.com/alknyazeu/ai-for-developers-project-387.git
+cd ai-for-developers-project-387
 mise install && mise run setup
 ```
 
@@ -78,8 +88,8 @@ mise tasks          # все задачи
 Собрать и запустить всё одним jar, который отдаёт и API, и фронтенд:
 
 ```bash
-mise run build
-PORT=8080 mise exec -- java -jar backend/build/libs/calendar.jar
+mise install && mise run setup && mise run build
+PORT=8080 mise exec -- java -jar backend/build/libs/calendar.jar   # http://localhost:8080
 ```
 
 ### Docker
@@ -92,6 +102,12 @@ docker run --rm -p 8080:8080 calendar   # http://localhost:8080
 ```
 
 Настройки передаются через `-e`, например `-e OWNER_TIME_ZONE=Europe/Warsaw`. Перезапуск контейнера удаляет типы встреч и записи.
+
+### Деплой
+
+Этот репозиторий сервис не деплоит. https://hexlet-calendar-qx09.onrender.com работает на [Render](https://render.com/) и собирается из ветки `main` [первого проекта](https://github.com/alknyazeu/ai-for-developers-project-386), поэтому слияния и релизы здесь на него не влияют. Как устроен деплой, описано в [README первого проекта](https://github.com/alknyazeu/ai-for-developers-project-386#деплой).
+
+Бесплатный сервис засыпает через 15 минут без запросов, следующий запрос будит его примерно за минуту. При каждом перезапуске и деплое типы встреч и записи удаляются.
 
 ### Релизы
 
