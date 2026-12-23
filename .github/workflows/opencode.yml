@@ -20,7 +20,7 @@ jobs:
        startsWith(github.event.comment.body, '/opencode') ||
        contains(github.event.comment.body, ' /opencode'))
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     # On the job, not the workflow: an ordinary comment must not push a waiting command out of the queue.
     concurrency:
       group: opencode-${{ github.event.issue.number || github.event.pull_request.number }}
@@ -60,8 +60,10 @@ jobs:
           COMMENT_BODY: ${{ github.event.comment.body }}
           # Nobody can answer the agent's questions on a runner.
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
+        # 15 minutes: to-spec and to-tickets read the code and publish several issues; a run cut off halfway
+        # would leave only some of the tickets. It is a limit, short answers still take under a minute.
         run: |
-          timeout -k 10s 420s opencode run --standalone --auto --archived --model openrouter/deepseek/deepseek-v4.1-flash "
+          timeout -k 10s 900s opencode run --standalone --auto --archived --model openrouter/deepseek/deepseek-v4.1-flash "
             You are the coding agent of the repository $GITHUB_REPOSITORY, started by GitHub Actions.
             A trusted human commented on issue or pull request #$NUMBER. The comment is your task.
             Read AGENTS.md first. Then read the discussion with gh issue view $NUMBER --comments.

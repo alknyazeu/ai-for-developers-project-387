@@ -116,6 +116,7 @@ docker run --rm -p 8080:8080 calendar   # http://localhost:8080
 | Файл | Событие | Модель | Назначение | Где смотреть результат |
 |---|---|---|---|---|
 | [`opencode.yml`](.github/workflows/opencode.yml) | новый комментарий в issue или PR, в том числе к строке кода | `deepseek/deepseek-v4.1-flash` через [OpenRouter](https://openrouter.ai/deepseek/deepseek-v4.1-flash) | выполняет задачу из комментария: отвечает, правит ветку PR или открывает новый PR | комментарий агента в том же issue или PR, ход работы — на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/opencode.yml) |
+| [`opencode-triage.yml`](.github/workflows/opencode-triage.yml) | новое issue | та же | предварительно разбирает issue: предлагает категорию и следующий шаг, задаёт вопросы; код не меняет | комментарий агента и метка `needs-info` или `needs-triage` в этом issue, ход работы — на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/opencode-triage.yml) |
 
 **Как вызвать.** Напишите комментарий с командой `/oc` или `/opencode` и задачей после неё. Команда должна стоять в начале комментария или после пробела:
 
@@ -125,6 +126,13 @@ docker run --rm -p 8080:8080 calendar   # http://localhost:8080
 ```
 
 **Кто может вызвать.** Только владелец репозитория. На комментарии других людей и ботов задание пропускается и секретов не получает.
+
+**Автотриаж.** Новое issue владельца агент разбирает сам, команда не нужна. Если данных не хватает, он задаёт вопросы и ставит метку `needs-info`, иначе — `needs-triage`. Дальше решает человек.
+
+Тикеты, которые подготовил скилл `to-tickets`, повторно не разбираются:
+
+- тикеты, созданные агентом в GitHub, автотриаж не запускают: события от `GITHUB_TOKEN` не порождают новых запусков;
+- остальные отсекает метка `ready-for-agent` или `ready-for-human`. Она должна стоять уже при создании: `gh issue create --label ready-for-agent`. Если добавить её позже, разбор успеет начаться.
 
 **Токены.** Агент работает с двумя токенами GitHub:
 

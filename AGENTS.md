@@ -33,6 +33,7 @@
 - Браузерные сценарии (Playwright, пакет `e2e/`): границы в ADR-0005. Сервер один на прогон, поэтому у каждого сценария свои id **Типов встреч**. Часы настоящие, поэтому **Слот** берётся через `firstSlotFromTomorrow`
 - Данные хранятся только в памяти процесса, БД нет
 - `.github/workflows/opencode.yml` запускает агента OpenCode по команде `/oc` или `/opencode` от владельца репозитория, см. «Агент в GitHub» в README.md. На его раннере нет mise и зависимостей проекта: не ставьте их, проверки запустит CI после push
+- `.github/workflows/opencode-triage.yml` разбирает новые issue владельца: один комментарий и метка `needs-info` или `needs-triage`. Issue с меткой `ready-for-agent` или `ready-for-human` пропускает, поэтому готовые тикеты создавайте сразу с меткой: `gh issue create --label ready-for-agent`
 
 ## Правила
 
