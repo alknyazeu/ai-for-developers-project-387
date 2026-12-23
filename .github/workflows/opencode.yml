@@ -1,6 +1,9 @@
 name: opencode
 
 # The agent answers /oc and /opencode in issues and pull requests. See "Агент в GitHub" in README.md.
+# The limit below finds the runs of a pull request by this name: "opencode PR #N: ".
+run-name: "opencode ${{ (github.event.issue.pull_request || github.event.pull_request) && 'PR' || 'issue' }} #${{ github.event.issue.number || github.event.pull_request.number }}: ${{ github.event.issue.title || github.event.pull_request.title }}"
+
 on:
   # Runs the workflow from main with secrets, so only the owner may start it (see `if`).
   issue_comment:
@@ -26,10 +29,51 @@ jobs:
       group: opencode-${{ github.event.issue.number || github.event.pull_request.number }}
       cancel-in-progress: false
     permissions:
+      actions: read # the limit reads the history of runs
       contents: read
       issues: write
       pull-requests: write
+    outputs:
+      # Empty if the job broke before the agent started.
+      reason: ${{ steps.limit.outputs.reason || steps.agent.outputs.reason }}
     steps:
+      # Three calls per pull request. A step of this job, not a separate job: "Re-run failed jobs" would skip that.
+      # The script is here and not in a file: the agent's token cannot change workflows, but can change other files.
+      # Every attempt of a run that passed `if` counts, whatever its result: success, cancel, timeout or re-run.
+      - name: Check the limit of calls
+        id: limit
+        if: github.event.issue.pull_request || github.event.pull_request
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIMIT: 3
+          RUN_PREFIX: "opencode PR #${{ github.event.issue.number || github.event.pull_request.number }}: "
+        run: |
+          set -euo pipefail
+          runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/opencode.yml/runs?per_page=100" --jq '
+            .workflow_runs[]
+            | select((.display_title | startswith(env.RUN_PREFIX)) and .conclusion != "skipped")
+            | select((.id | tostring) != env.GITHUB_RUN_ID)
+            | "\(.id) \(.run_attempt) \(.status)"')
+          used=$GITHUB_RUN_ATTEMPT
+          while read -r id attempts status; do
+            [ -n "$id" ] || continue
+            if [ "$status" != completed ]; then
+              # A call that still waits in the queue has used only its earlier attempts.
+              started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" --jq '
+                [.jobs[] | select(.name == "opencode" and .conclusion != "skipped")
+                | select(.status == "in_progress" or .status == "completed")] | length')
+              [ "$started" -gt 0 ] || attempts=$((attempts - 1))
+            fi
+            used=$((used + attempts))
+          done <<< "$runs"
+          echo "Call $used of $LIMIT" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$used" -gt "$LIMIT" ]; then
+            echo "reason=limit_exhausted" >> "$GITHUB_OUTPUT"
+            echo "::error::The limit of $LIMIT calls for this pull request is used up"
+            exit 1
+          fi
+
       # The agent pushes with this token: a push with GITHUB_TOKEN would not start CI.
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,6 +94,7 @@ jobs:
           git config --global user.email "opencode-agent@users.noreply.github.com"
 
       - name: Run OpenCode
+        id: agent
         env:
           # The secret keeps the name from the course, but holds an OpenRouter key.
           OPENROUTER_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
@@ -63,6 +108,7 @@ jobs:
         # 15 minutes: to-spec and to-tickets read the code and publish several issues; a run cut off halfway
         # would leave only some of the tickets. It is a limit, short answers still take under a minute.
         run: |
+          status=0
           timeout -k 10s 900s opencode run --standalone --auto --archived --model openrouter/deepseek/deepseek-v4.1-flash "
             You are the coding agent of the repository $GITHUB_REPOSITORY, started by GitHub Actions.
             A trusted human commented on issue or pull request #$NUMBER. The comment is your task.
@@ -75,4 +121,51 @@ jobs:
             Post one answer with gh issue comment $NUMBER --body-file - in the language of the comment.
             Comment:
             $COMMENT_BODY
-          " < /dev/null
+          " < /dev/null || status=$?
+          case $status in
+            0) ;;
+            124 | 137) echo "reason=timeout" >> "$GITHUB_OUTPUT" ;;
+            *) echo "reason=agent_failed" >> "$GITHUB_OUTPUT" ;;
+          esac
+          exit "$status"
+
+  # Tells why there is no answer. Does not use the model.
+  report:
+    needs: opencode
+    if: always() && needs.opencode.result != 'success' && needs.opencode.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Report the reason
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          IS_PR: ${{ (github.event.issue.pull_request || github.event.pull_request) && 'true' || 'false' }}
+          REASON: ${{ needs.opencode.outputs.reason || 'infra' }}
+          RESULT: ${{ needs.opencode.result }}
+        run: |
+          set -euo pipefail
+          case $REASON in
+            limit_exhausted) text="Предел исчерпан: на один PR даётся 3 вызова агента. Модель не вызывалась." ;;
+            timeout) text="Агент не уложился в отведённое время. Часть работы могла попасть в ветку." ;;
+            agent_failed) text="Агент или модель завершились с ошибкой." ;;
+            *) text="Запуск прервался до ответа агента: сбой подготовки или раннера либо отмена (результат задания: $RESULT)." ;;
+          esac
+          if [ "$IS_PR" = true ]; then
+            sha=$(gh pr view "$NUMBER" --json headRefOid --jq .headRefOid)
+            version="Последний коммит PR"
+          else
+            sha=$GITHUB_SHA
+            version="Коммит main"
+          fi
+          {
+            echo "**Агент не выполнил задачу: нужен человек**"
+            echo
+            echo "- Причина: \`$REASON\`. $text"
+            echo "- $version: $sha"
+            echo "- Логи: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          } | tee -a "$GITHUB_STEP_SUMMARY" | gh issue comment "$NUMBER" --body-file -
