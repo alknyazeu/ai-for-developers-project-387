@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+.idea/
+.vscode/
+
+# Generated from the API contract (api/main.tsp); never edit by hand
+api/generated/

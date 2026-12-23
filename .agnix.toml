@@ -1,0 +1,9 @@
+# agnix lints our own agent instructions (AGENTS.md, CLAUDE.md, docs/agents).
+# Third-party skills from mattpocock/skills (installed via `npx skills`) are not ours to fix.
+exclude = [
+    "node_modules/**",
+    "**/node_modules/**",
+    ".git/**",
+    ".agents/skills/**",
+    ".claude/skills/**",
+]

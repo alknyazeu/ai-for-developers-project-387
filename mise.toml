@@ -1,0 +1,175 @@
+[settings]
+experimental = true # required by [daemons]
+
+[tools]
+java = "temurin-25.0.5.1+2.0.LTS"
+node = "26.15.1"
+hk = "2.18.0"
+pkl = "0.33.2"
+pitchfork = "2.40.0"
+"github:agent-sh/agnix" = "0.66.2"
+
+[env]
+_.path = ["{{config_root}}/frontend/node_modules/.bin"] # oxlint/oxfmt for hk
+
+[hooks]
+postinstall = { task = "setup" }
+
+# --- setup -------------------------------------------------------------------
+
+[tasks.setup]
+description = "Install dependencies and git hooks"
+depends = ["install:*"]
+run = "hk install --mise"
+
+[tasks."install:api"]
+dir = "api"
+sources = ["package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = "npm ci --no-fund --no-audit"
+
+[tasks."install:frontend"]
+dir = "frontend"
+sources = ["package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = "npm ci --no-fund --no-audit"
+
+[tasks."install:e2e"]
+dir = "e2e"
+sources = ["package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = "npm ci --no-fund --no-audit"
+
+[tasks."install:chromium"]
+description = "Browser for the scenarios; does nothing if it is already there"
+dir = "e2e"
+depends = ["install:e2e"]
+run = "npx playwright install chromium"
+
+# --- codegen -----------------------------------------------------------------
+
+[tasks.gen]
+description = "TypeSpec -> OpenAPI -> frontend client"
+dir = "api"
+depends = ["install:api"]
+sources = ["main.tsp", "tspconfig.yaml", "openapi-ts.config.ts", "package-lock.json"]
+outputs = ["generated/openapi.yaml", "../frontend/src/api/generated/index.ts"]
+run = "npm run build"
+
+# --- run ---------------------------------------------------------------------
+
+[tasks."dev:backend"]
+description = "Spring Boot on :8080"
+dir = "backend"
+depends = ["gen"]
+run = "./gradlew bootRun"
+
+[tasks."dev:frontend"]
+description = "Vite dev server on :5173 (proxies /api to backend)"
+dir = "frontend"
+depends = ["gen", "install:frontend"]
+run = "npm run dev -- --strictPort"
+
+[tasks.dev]
+description = "Start backend and frontend as background daemons"
+depends = ["gen"]
+run = "mise daemons start backend frontend"
+
+[daemons.backend]
+task = "dev:backend"
+ready_cmd = { run = "curl -fsS http://localhost:8080/actuator/health", timeout = "3m" }
+
+[daemons.frontend]
+task = "dev:frontend"
+ready_cmd = { run = "curl -fsS http://localhost:5173/", timeout = "1m" }
+
+# --- checks ------------------------------------------------------------------
+
+[tasks."lint:backend"]
+dir = "backend"
+depends = ["gen"]
+run = "./gradlew spotlessCheck compileJava compileTestJava"
+
+[tasks."lint:frontend"]
+dir = "frontend"
+depends = ["install:frontend"]
+run = "npm run lint"
+
+[tasks."lint:e2e"]
+description = "oxlint and oxfmt are taken from the frontend"
+dir = "e2e"
+depends = ["install:frontend"]
+run = "oxlint --deny-warnings && oxfmt --check"
+
+[tasks."lint:agents"]
+description = "Lint AGENTS.md / CLAUDE.md"
+run = "agnix --strict ."
+
+[tasks.lint]
+description = "All linters and formatters (check mode)"
+depends = ["lint:*"]
+
+[tasks.format]
+description = "Auto-fix formatting"
+run = [
+  "cd backend && ./gradlew spotlessApply",
+  "cd frontend && npm run format",
+  "cd e2e && oxfmt && oxlint --fix",
+]
+
+[tasks."typecheck:frontend"]
+dir = "frontend"
+depends = ["gen", "install:frontend"]
+run = "npm run typecheck"
+
+[tasks."typecheck:e2e"]
+dir = "e2e"
+depends = ["install:e2e"]
+run = "npm run typecheck"
+
+[tasks.typecheck]
+description = "TypeScript type check"
+depends = ["typecheck:*"]
+
+[tasks."test:backend"]
+description = "Backend tests (JUnit)"
+dir = "backend"
+depends = ["gen"]
+wait_for = ["lint:backend"] # two Gradle processes must not write to backend/build at once
+run = "./gradlew test"
+
+[tasks."test:frontend"]
+description = "Frontend tests (Vitest)"
+dir = "frontend"
+depends = ["gen", "install:frontend"]
+run = "npm test"
+
+[tasks."test:e2e"]
+description = "Browser scenarios against the built jar (Playwright)"
+dir = "e2e"
+depends = ["build", "install:chromium"]
+# Runs last: if another task fails meanwhile, mise stops Playwright and the server keeps the port.
+wait_for = ["lint:*", "typecheck:*", "test:backend", "test:frontend"]
+run = "npm test"
+
+[tasks.test]
+description = "All tests"
+depends = ["test:*"]
+
+[tasks.build]
+description = "Build one jar with the backend and the frontend"
+depends = ["gen", "install:frontend"]
+# They write to the same directories as the build.
+wait_for = ["lint:backend", "test:backend", "typecheck:frontend"]
+run = [
+  "cd frontend && npm run build",
+  "cd backend && ./gradlew bootJar",
+]
+
+[tasks."docker:check"]
+description = "Build the Docker image and check what a container serves (not part of check)"
+run = "scripts/docker-check.sh"
+
+[tasks.check]
+description = "All checks except the Docker image: lint, typecheck, tests"
+depends = ["lint", "typecheck", "test"]

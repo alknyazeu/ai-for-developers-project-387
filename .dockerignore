@@ -1,0 +1,15 @@
+# Only what the image is built from; generated files are always built anew.
+*
+!api
+!backend
+!frontend
+# Local settings: Vite would put them into the published JS.
+**/.env*
+**/*.local
+**/.DS_Store
+**/.gradle
+**/node_modules
+api/generated
+backend/build
+frontend/dist
+frontend/src/api/generated

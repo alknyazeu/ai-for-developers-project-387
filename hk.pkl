@@ -1,0 +1,50 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+local linters = new Mapping<String, Step> {
+  ["oxlint"] = (Builtins.ox_lint) {
+    dir = "frontend"
+  }
+  ["oxfmt"] = (Builtins.oxfmt) {
+    dir = "frontend"
+  }
+  ["oxlint-e2e"] = (Builtins.ox_lint) {
+    dir = "e2e"
+  }
+  ["oxfmt-e2e"] = (Builtins.oxfmt) {
+    dir = "e2e"
+  }
+  ["spotless"] {
+    glob = List("**/*.java", "*.gradle.kts")
+    dir = "backend"
+    check = "./gradlew -q spotlessCheck"
+    fix = "./gradlew -q spotlessApply"
+  }
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps = linters
+  }
+  ["commit-msg"] {
+    steps {
+      ["conventional-commit"] = Builtins.check_conventional_commit
+    }
+  }
+  ["pre-push"] {
+    steps {
+      ["check"] {
+        check = "mise run check"
+      }
+    }
+  }
+  ["check"] {
+    steps = linters
+  }
+  ["fix"] {
+    fix = true
+    steps = linters
+  }
+}
