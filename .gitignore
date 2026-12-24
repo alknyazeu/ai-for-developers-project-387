@@ -9,3 +9,6 @@ node_modules/
 
 # Generated from the API contract (api/main.tsp); never edit by hand
 api/generated/
+
+# Local Lighthouse reports
+.lighthouseci/

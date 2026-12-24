@@ -1,0 +1,37 @@
+{
+  "training": "УЧЕБНЫЙ отчёт: данные придуманы, ни одно приложение не проверялось. Одна подготовленная находка: image-alt.",
+  "lighthouseVersion": "13.9.1",
+  "requestedUrl": "https://training.example/",
+  "finalDisplayedUrl": "https://training.example/",
+  "categories": {
+    "performance": { "score": 0.98, "auditRefs": [{ "id": "largest-contentful-paint", "weight": 25 }] },
+    "accessibility": {
+      "score": 0.86,
+      "auditRefs": [{ "id": "image-alt", "weight": 10 }, { "id": "html-has-lang", "weight": 7 }]
+    },
+    "best-practices": { "score": 1, "auditRefs": [{ "id": "is-on-https", "weight": 5 }] },
+    "seo": { "score": 1, "auditRefs": [{ "id": "document-title", "weight": 1 }] }
+  },
+  "audits": {
+    "largest-contentful-paint": {
+      "title": "Largest Contentful Paint", "score": 0.98, "scoreDisplayMode": "numeric", "displayValue": "1.4 s"
+    },
+    "image-alt": {
+      "title": "Image elements do not have `[alt]` attributes",
+      "score": 0,
+      "scoreDisplayMode": "binary",
+      "details": {
+        "type": "table",
+        "items": [
+          { "node": { "selector": "main > img.owner-photo", "snippet": "<img class=\"owner-photo\" src=\"/owner.jpg\">" } },
+          { "node": { "selector": "main > img.banner", "snippet": "<img class=\"banner\" src=\"/banner.jpg\">" } }
+        ]
+      }
+    },
+    "html-has-lang": {
+      "title": "`<html>` element has a `[lang]` attribute", "score": 1, "scoreDisplayMode": "binary"
+    },
+    "is-on-https": { "title": "Uses HTTPS", "score": 1, "scoreDisplayMode": "binary" },
+    "document-title": { "title": "Document has a `<title>` element", "score": 1, "scoreDisplayMode": "binary" }
+  }
+}
