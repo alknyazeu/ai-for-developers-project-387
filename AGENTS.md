@@ -35,6 +35,7 @@
 - `.github/workflows/opencode.yml` запускает агента OpenCode по команде `/oc` или `/opencode` от владельца репозитория, см. «Агент в GitHub» в README.md. На его раннере уже есть mise, инструменты и зависимости: генерация и тесты работают как локально. Хук `pre-push` там отключён, поэтому перед последним push запустите `mise run check` сами
 - `.github/workflows/opencode-triage.yml` разбирает новые issue владельца: один комментарий и метка `needs-info` или `needs-triage`. Issue с меткой `ready-for-agent` или `ready-for-human` пропускает, поэтому готовые тикеты создавайте сразу с меткой: `gh issue create --label ready-for-agent`
 - `.github/workflows/opencode-review.yml` проверяет PR владельца по критериям из `REVIEW.md`. `.github/workflows/pr-version.yml` прогоняет браузерные сценарии на точном последнем коммите PR и сохраняет артефакт с его SHA
+- `.github/workflows/opencode-audit.yml` каждый день проверяет работающее приложение через Lighthouse. Сводку строит `audit/summary.jq`, прежние находки ищет `audit/known.sh`, учебные данные лежат в `audit/training-report.json`. Маркеры `<!-- audit-finding: ... -->` и `<!-- audit-result: ... -->` в issue защищают от дублей, не удаляйте их
 
 ## Правила
 

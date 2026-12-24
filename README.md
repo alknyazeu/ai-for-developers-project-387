@@ -119,6 +119,7 @@ docker run --rm -p 8080:8080 calendar   # http://localhost:8080
 | [`opencode-triage.yml`](.github/workflows/opencode-triage.yml) | новое issue | та же | предварительно разбирает issue: предлагает категорию и следующий шаг, задаёт вопросы; код не меняет | комментарий агента и метка `needs-info` или `needs-triage` в этом issue, ход работы — на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/opencode-triage.yml) |
 | [`opencode-review.yml`](.github/workflows/opencode-review.yml) | PR владельца открыт, обновлён или вышел из черновика | та же | сверяет PR с issue, спецификацией и [REVIEW.md](REVIEW.md); код не меняет | комментарий с ревью в PR, ход работы — на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/opencode-review.yml) |
 | [`pr-version.yml`](.github/workflows/pr-version.yml) | PR открыт или обновлён | без модели | прогоняет браузерные сценарии на последнем коммите PR | артефакт `browser-<SHA>` внизу страницы запуска на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/pr-version.yml) |
+| [`opencode-audit.yml`](.github/workflows/opencode-audit.yml) | каждый день в 09:17 по Минску или вручную | та же | проверяет работающее приложение через Lighthouse и заводит issue на новые находки; код не меняет | [issue с меткой `audit`](https://github.com/alknyazeu/ai-for-developers-project-387/issues?q=label%3Aaudit), среди них «Аудит: журнал»; полный отчёт — артефакт запуска на вкладке [Actions](https://github.com/alknyazeu/ai-for-developers-project-387/actions/workflows/opencode-audit.yml) |
 
 **Как вызвать.** Напишите комментарий с командой `/oc` или `/opencode` и задачей после неё. Команда должна стоять в начале комментария или после пробела:
 
@@ -170,6 +171,23 @@ echo $sha; cat /tmp/browser-$sha/sha.txt /tmp/browser-$sha/result.txt
 ```
 
 Если артефакта с этим SHA нет, последняя версия ещё не проверена.
+
+**Аудит.** Lighthouse проверяет главную страницу и страницу записи приложения, адрес которого задан в переменной репозитория `APP_URL`. Сейчас это сборка [первого проекта](https://github.com/alknyazeu/ai-for-developers-project-386), поэтому находка может не относиться к коду этого репозитория. Запустить аудит вручную можно на вкладке Actions или командой:
+
+```bash
+gh workflow run opencode-audit.yml                      # live: работающее приложение
+gh workflow run opencode-audit.yml -f report=training   # учебный отчёт audit/training-report.json
+```
+
+Учебный отчёт придуман и содержит одну находку. Он нужен, чтобы проверить сам воркфлоу: его issue получают метку `training` и заголовок «Учебная находка».
+
+Где смотреть результат:
+
+- **Находка** — отдельное issue с меткой `audit`. Находкой считается аудит, который снижает оценку Lighthouse. Остальные советы попадают только в журнал.
+- **Журнал** — issue «Аудит: журнал». Запись говорит, есть находки, нет находок или нет данных. «Нет данных» значит, что проверка не состоялась, например приложение не ответило за две минуты.
+- **Артефакт** `audit-<режим>-<запуск>` — полный отчёт, сводка, коммит `main` и адрес приложения. Хранится 30 дней, поэтому главные цифры есть и в журнале.
+
+Дублей не будет: в тексте issue скрыт маркер `<!-- audit-finding: <id аудита> -->`. Воркфлоу ищет его среди открытых и закрытых issue и для известной находки новое не создаёт. Поэтому закрытая находка больше не появится, даже если проблема осталась; чтобы вернуть её в работу, откройте issue снова. Маркер из текста не удаляйте. Одинаковый итог в журнал повторно не пишется, а после агента отдельный шаг проверяет, что у каждой находки ровно одно issue.
 
 **Токены.** Агент работает с двумя токенами GitHub:
 
