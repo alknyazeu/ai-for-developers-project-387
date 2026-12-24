@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -47,14 +48,19 @@ public class Bookings {
    * @throws NotASlotException if no slot of this event type starts at this time
    */
   public synchronized Result book(
-      EventType eventType, OffsetDateTime startsAt, String guestName, String guestEmail) {
+      EventType eventType,
+      OffsetDateTime startsAt,
+      String guestName,
+      String guestEmail,
+      @Nullable String guestTopic) {
     // Read under the lock: waiting for it takes time too.
     var now = clock.instant();
     for (var booking : bookings) {
       if (booking.getStartsAt().isEqual(startsAt)
           && booking.getEventType().getId().equals(eventType.getId())
           && Objects.equals(booking.getGuestName(), guestName)
-          && Objects.equals(booking.getGuestEmail(), guestEmail)) {
+          && Objects.equals(booking.getGuestEmail(), guestEmail)
+          && Objects.equals(booking.getGuestTopic(), guestTopic)) {
         return new Result(booking, false);
       }
     }
@@ -72,12 +78,13 @@ public class Bookings {
     }
     var booking =
         new Booking(
-            eventType,
-            slot.getStartsAt(),
-            slot.getEndsAt(),
-            settings.timeZone().getId(),
-            guestName,
-            guestEmail);
+                eventType,
+                slot.getStartsAt(),
+                slot.getEndsAt(),
+                settings.timeZone().getId(),
+                guestName,
+                guestEmail)
+            .guestTopic(guestTopic);
     bookings.add(booking);
     return new Result(booking, true);
   }

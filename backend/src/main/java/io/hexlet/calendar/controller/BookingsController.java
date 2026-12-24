@@ -32,7 +32,8 @@ public class BookingsController implements BookingsApi {
             catalog.get(request.getEventTypeId()),
             request.getStartsAt(),
             request.getGuestName(),
-            request.getGuestEmail());
+            request.getGuestEmail(),
+            request.getGuestTopic());
     return ResponseEntity.status(result.isNew() ? HttpStatus.CREATED : HttpStatus.OK)
         .body(result.booking());
   }
@@ -46,10 +47,11 @@ public class BookingsController implements BookingsApi {
   /** The list names the time zone once for all bookings. */
   private static UpcomingBooking withoutTimeZone(Booking booking) {
     return new UpcomingBooking(
-        booking.getEventType(),
-        booking.getStartsAt(),
-        booking.getEndsAt(),
-        booking.getGuestName(),
-        booking.getGuestEmail());
+            booking.getEventType(),
+            booking.getStartsAt(),
+            booking.getEndsAt(),
+            booking.getGuestName(),
+            booking.getGuestEmail())
+        .guestTopic(booking.getGuestTopic());
   }
 }

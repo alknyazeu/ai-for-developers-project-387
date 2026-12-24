@@ -40,6 +40,8 @@ class RequestTrimming extends RequestBodyAdviceAdapter {
     if (body instanceof CreateBooking booking) {
       booking.setGuestName(trim(booking.getGuestName()));
       booking.setGuestEmail(trim(booking.getGuestEmail()));
+      var topic = trim(booking.getGuestTopic());
+      booking.setGuestTopic(topic == null || topic.isEmpty() ? null : topic);
     }
     return body;
   }

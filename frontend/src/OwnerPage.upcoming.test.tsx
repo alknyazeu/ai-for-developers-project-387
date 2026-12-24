@@ -22,9 +22,10 @@ const anna: UpcomingBooking = {
   endsAt: '2026-12-24T01:00:00+03:00',
   guestName: 'Анна Иванова',
   guestEmail: 'anna@example.com',
+  guestTopic: 'Обсудить проект',
 }
+// A booking without a topic is declared in full: spreading anna would inherit her guestTopic.
 const boris: UpcomingBooking = {
-  ...anna,
   eventType: call,
   startsAt: '2026-12-24T23:00:00+03:00',
   endsAt: '2026-12-24T23:45:00+03:00',
@@ -32,7 +33,7 @@ const boris: UpcomingBooking = {
   guestEmail: 'boris@example.com',
 }
 const vera: UpcomingBooking = {
-  ...anna,
+  eventType: doctorVisit,
   startsAt: '2027-01-04T09:00:00+03:00',
   endsAt: '2027-01-04T09:30:00+03:00',
   guestName: 'Вера',
@@ -56,7 +57,13 @@ describe('Owner page: upcoming bookings', () => {
 
     const [first, second, ...others] = thursday.getAllByRole('listitem')
     expect(others).toHaveLength(0)
-    for (const text of ['00:30–01:00', 'Запись к врачу', 'Анна Иванова', 'anna@example.com']) {
+    for (const text of [
+      '00:30–01:00',
+      'Запись к врачу',
+      'Анна Иванова',
+      'anna@example.com',
+      'Обсудить проект',
+    ]) {
       expect(first).toHaveTextContent(text)
     }
     for (const text of ['23:00–23:45', 'Звонок', 'Борис', 'boris@example.com']) {
@@ -64,6 +71,19 @@ describe('Owner page: upcoming bookings', () => {
     }
     expect(monday.getAllByRole('listitem')).toHaveLength(1)
     expect(upcoming().queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('shows a multi-line topic and leaves a booking without one unchanged', async () => {
+    const withTopic: UpcomingBooking = { ...anna, guestTopic: 'Первая строка\nВторая строка' }
+    server.use(catalogReplies([]), upcomingReplies([withTopic, boris]))
+    renderApp('/owner')
+
+    const [first, second] = await upcoming().findAllByRole('listitem')
+    expect(first).toHaveTextContent('Первая строка Вторая строка')
+    expect(second).toHaveTextContent('Борис')
+    expect(second).toHaveTextContent('boris@example.com')
+    expect(second).not.toHaveTextContent('Вторая строка')
+    expect(second).not.toHaveTextContent('Обсудить проект')
   })
 
   it('stands above the catalog', async () => {
