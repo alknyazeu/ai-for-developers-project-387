@@ -1,6 +1,6 @@
 # Lighthouse reports of all pages (jq -s) -> the summary that the agent gets.
 # Arguments: mode, app_url, sha, run_url, up ("true" if the application answered), expected (number of pages).
-def example: (.node.selector // .url // .source.url // null) | if type == "string" then .[:200] else null end;
+def example: (if type == "object" then .node.selector? // .url? // .source.url? // null else null end) | if type == "string" then .[:200] else null end;
 
 map(select((.runtimeError.code // "NO_ERROR") == "NO_ERROR" and .categories != null)) as $ok
 | ($ok | map(
