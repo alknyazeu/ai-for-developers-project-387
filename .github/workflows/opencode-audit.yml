@@ -26,7 +26,7 @@ concurrency:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     permissions:
       contents: read
       issues: write
@@ -65,20 +65,39 @@ jobs:
           done
           echo "up=$up" | tee -a "$GITHUB_OUTPUT"
 
+      # Times on a shared runner jump: one run once showed 710 ms of blocking time, the next one 100 ms.
+      # So every page is measured three times and the median report is used.
       - name: Run Lighthouse
         if: steps.app.outputs.up == 'true'
-        timeout-minutes: 7
+        timeout-minutes: 10
         env:
           APP_URL: ${{ vars.APP_URL }}
         run: |
-          mkdir -p "$RUNNER_TEMP/audit"
+          mkdir -p "$RUNNER_TEMP/audit/runs"
+          cd "$RUNNER_TEMP/audit"
           npm install --global lighthouse@13.9.1
-          for page in home:/ booking:/booking; do
+          pages=(home:/ booking:/booking)
+          # In turn, not three times in a row: a short load of the runner must not spoil all runs of one page.
+          for run in 1 2 3; do
+            for page in "${pages[@]}"; do
+              timeout 80s lighthouse "${APP_URL%/}${page#*:}" --quiet --no-enable-error-reporting \
+                --chrome-flags="--headless=new --no-sandbox" \
+                --output=json --output-path="runs/${page%%:*}-$run.json" ||
+                echo "::warning::Lighthouse failed for ${page#*:}, run $run"
+            done
+          done
+          for page in "${pages[@]}"; do
+            name=${page%%:*}
+            valid=()
+            for file in "runs/$name"-*.json; do
+              if jq -e '.categories != null and (.runtimeError.code // "NO_ERROR") == "NO_ERROR"' "$file" > /dev/null 2>&1; then
+                valid+=("$file")
+              fi
+            done
+            echo "$name: ${#valid[@]} of 3 runs"
             # A page without a report is told to the agent in the summary, so it does not stop the job.
-            timeout 120s lighthouse "${APP_URL%/}${page#*:}" --quiet --no-enable-error-reporting \
-              --chrome-flags="--headless=new --no-sandbox" \
-              --output=json --output-path="$RUNNER_TEMP/audit/report-${page%%:*}.json" ||
-              echo "::warning::Lighthouse failed for ${page#*:}"
+            [ ${#valid[@]} -gt 0 ] || continue
+            jq -s 'sort_by(.categories.performance.score) | .[length / 2 | floor]' "${valid[@]}" > "report-$name.json"
           done
 
       - name: Take the training report
