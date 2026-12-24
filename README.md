@@ -191,6 +191,17 @@ gh workflow run opencode-audit.yml -f report=training   # учебный отч�
 
 Агент аудита работает без присмотра, поэтому в оболочке ему разрешены только `gh issue list`, `create` и `comment`, а комментарии посторонних он не получает: сведения о прежних находках собирает `audit/known.sh`.
 
+Результаты запусков 24 декабря 2026 года:
+
+| Запуск | Режим | Результат |
+|---|---|---|
+| [51476614819](https://github.com/alknyazeu/ai-for-developers-project-387/actions/runs/51476614819) | training | создана учебная находка [#17](https://github.com/alknyazeu/ai-for-developers-project-387/issues/17) |
+| [51477280471](https://github.com/alknyazeu/ai-for-developers-project-387/actions/runs/51477280471) | training, повтор | дублей нет: ни новых issue, ни записей в журнале |
+| [51476707720](https://github.com/alknyazeu/ai-for-developers-project-387/actions/runs/51476707720) | live | созданы находки [#19](https://github.com/alknyazeu/ai-for-developers-project-387/issues/19), [#20](https://github.com/alknyazeu/ai-for-developers-project-387/issues/20) и [#21](https://github.com/alknyazeu/ai-for-developers-project-387/issues/21) |
+| [51478096984](https://github.com/alknyazeu/ai-for-developers-project-387/actions/runs/51478096984) | live, повтор | дублей нет. Время блокировки (TBT) из [#20](https://github.com/alknyazeu/ai-for-developers-project-387/issues/20) не воспроизвелось: 100 мс вместо 710, поэтому в журнал добавлен новый итог |
+
+Итоги с цифрами собраны в журнале [#18](https://github.com/alknyazeu/ai-for-developers-project-387/issues/18). Артефакты `audit-*` этих запусков хранятся 30 дней.
+
 **Токены.** Агент из `opencode.yml` работает с двумя токенами GitHub, остальным воркфлоу хватает первого:
 
 - `GITHUB_TOKEN` GitHub выдаёт каждому запуску сам. Через него агент читает обсуждение и пишет комментарии. События от этого токена не запускают воркфлоу, поэтому ответ агента не вызовет его снова.
